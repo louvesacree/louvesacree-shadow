@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Shadow Work — Louve Sacrée</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Georgia', serif; background: #0A0704; color: #F5EDD8; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem 1rem; }
+  .stars { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  .star { position: absolute; border-radius: 50%; background: #C4924A; }
+  .wrap { position: relative; z-index: 1; width: 100%; max-width: 620px; background: #110B05; border: 0.5px solid #C4924A33; border-radius: 12px; padding: 2.5rem 2rem; }
+  .logo-area { text-align: center; margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 0.5px solid #C4924A22; }
+  .brand { font-size: 11px; letter-spacing: 0.28em; color: #A07840; text-transform: uppercase; font-family: Arial, sans-serif; margin-bottom: 6px; }
+  .title { font-size: 20px; color: #C4924A; margin-bottom: 6px; }
+  .subtitle { font-size: 12px; color: #8B6A3A; font-style: italic; font-family: Arial, sans-serif; line-height: 1.6; }
+  .phase-indicator { display: flex; gap: 6px; margin-bottom: 1.5rem; justify-content: center; }
+  .phase-dot { flex: 1; max-width: 80px; height: 3px; border-radius: 2px; background: #2A1E0A; transition: background 0.4s; }
+  .phase-dot.active { background: #C4924A66; }
+  .phase-dot.done { background: #C4924A; }
+  .phase-label { text-align: center; font-size: 10px; color: #A07840; letter-spacing: 0.12em; text-transform: uppercase; font-family: Arial, sans-serif; margin-bottom: 1.25rem; }
+  .progress-wrap { margin-bottom: 1.75rem; }
+  .progress-bar { display: flex; gap: 3px; margin-bottom: 6px; }
+  .p-dot { flex: 1; height: 2px; border-radius: 2px; background: #2A1E0A; transition: background 0.3s; }
+  .p-dot.done { background: #C4924A; }
+  .p-dot.active { background: #C4924A66; }
+  .p-label { font-size: 11px; color: #8B6A3A; letter-spacing: 0.08em; text-align: right; font-family: Arial, sans-serif; }
+  .q-num { font-size: 10px; color: #A07840; letter-spacing: 0.15em; text-transform: uppercase; font-family: Arial, sans-serif; margin-bottom: 0.75rem; }
+  .q-text { font-size: 17px; color: #F5EDD8; line-height: 1.55; margin-bottom: 1.5rem; font-style: italic; }
+  .options { display: grid; gap: 10px; margin-bottom: 1.75rem; }
+  .opt { padding: 14px 18px; border: 0.5px solid #3A2810; border-radius: 8px; background: #150E05; color: #C4B89A; font-family: Arial, sans-serif; font-size: 13px; line-height: 1.55; cursor: pointer; text-align: left; transition: all 0.15s; width: 100%; }
+  .opt:hover { border-color: #C4924A66; background: #1E1208; color: #F5EDD8; }
+  .opt.selected { border-color: #C4924A; background: #1E1208; color: #F5EDD8; }
+  .opt.selected::before { content: "✦ "; color: #C4924A; font-size: 10px; }
+  .nav { display: flex; justify-content: space-between; align-items: center; }
+  .q-counter { font-size: 11px; color: #8B6A3A; font-family: Arial, sans-serif; text-align: center; margin-bottom: 0.5rem; }
+  .btn { padding: 10px 24px; border-radius: 8px; border: 0.5px solid #C4924A; background: #C4924A; color: #0A0704; font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; cursor: pointer; transition: all 0.15s; }
+  .btn:hover { background: #A07840; border-color: #A07840; }
+  .btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .btn.ghost { background: transparent; color: #C4924A; }
+  .btn.ghost:hover { background: #1E1208; }
+  .result { display: none; }
+  .result.show { display: block; }
+  .r-badge { display: inline-block; font-size: 9px; padding: 3px 12px; border-radius: 20px; border: 0.5px solid #C4924A; color: #A07840; letter-spacing: 0.15em; text-transform: uppercase; font-family: Arial, sans-serif; margin-bottom: 1rem; }
+  .r-name { font-size: 26px; color: #C4924A; margin-bottom: 0.25rem; line-height: 1.2; }
+  .r-sub { font-size: 13px; color: #8B6A3A; font-style: italic; margin-bottom: 1.25rem; font-family: Arial, sans-serif; }
+  .sep { border: none; border-top: 0.5px solid #C4924A22; margin: 1.5rem 0; }
+  .r-desc { font-size: 14px; color: #C4B89A; line-height: 1.8; margin-bottom: 1.5rem; font-family: Arial, sans-serif; }
+  .section-label { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: #A07840; font-family: Arial, sans-serif; margin-bottom: 0.75rem; }
+  .three-cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 1.5rem; }
+  .col-card { padding: 14px 10px; border: 0.5px solid #2A1E0A; border-radius: 8px; background: #150E05; text-align: center; }
+  .col-icon { font-size: 20px; margin-bottom: 8px; display: block; }
+  .col-label { font-size: 9px; color: #A07840; letter-spacing: 0.1em; text-transform: uppercase; font-family: Arial, sans-serif; margin-bottom: 4px; }
+  .col-val { font-size: 11px; color: #F5EDD8; font-family: Arial, sans-serif; line-height: 1.4; }
+  .bars { margin-bottom: 1.5rem; }
+  .bar-section { margin-bottom: 1rem; }
+  .bar-section-title { font-size: 9px; color: #A07840; letter-spacing: 0.12em; text-transform: uppercase; font-family: Arial, sans-serif; margin-bottom: 8px; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .bar-label { font-size: 11px; color: #8B6A3A; font-family: Arial, sans-serif; min-width: 110px; }
+  .bar-track { flex: 1; height: 4px; background: #2A1E0A; border-radius: 2px; }
+  .bar-fill { height: 4px; border-radius: 2px; background: #C4924A; width: 0; transition: width 1s ease; }
+  .bar-pct { font-size: 11px; color: #A07840; font-family: Arial, sans-serif; min-width: 28px; text-align: right; }
+  .insight-box { background: #150E05; border: 0.5px solid #2A1E0A; border-left: 2px solid #C4924A; border-radius: 0 8px 8px 0; padding: 1rem 1.25rem; margin-bottom: 10px; }
+  .insight-label { font-size: 9px; color: #A07840; letter-spacing: 0.12em; text-transform: uppercase; font-family: Arial, sans-serif; margin-bottom: 6px; }
+  .insight-text { font-size: 13px; color: #C4B89A; font-family: Arial, sans-serif; line-height: 1.7; }
+  .work-box { background: #150E05; border: 0.5px solid #2A1E0A; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; }
+  .work-item { font-size: 12px; color: #8B6A3A; font-family: Arial, sans-serif; padding: 6px 0; border-bottom: 0.5px solid #1E1208; line-height: 1.6; }
+  .work-item:last-child { border-bottom: none; }
+  .link-box { background: #1A0E05; border: 0.5px solid #C4924A33; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; text-align: center; }
+  .link-label { font-size: 10px; color: #A07840; letter-spacing: 0.12em; text-transform: uppercase; font-family: Arial, sans-serif; margin-bottom: 8px; }
+  .link-btn { display: inline-block; padding: 8px 20px; border: 0.5px solid #C4924A; border-radius: 6px; color: #C4924A; font-family: Arial, sans-serif; font-size: 12px; text-decoration: none; transition: all 0.15s; }
+  .link-btn:hover { background: #C4924A; color: #0A0704; }
+  .r-footer { text-align: center; margin-top: 1.5rem; }
+  .r-footer p { font-size: 13px; color: #8B6A3A; font-family: Arial, sans-serif; font-style: italic; margin-bottom: 1rem; line-height: 1.6; }
+  @media (max-width: 480px) {
+    .wrap { padding: 1.75rem 1.25rem; }
+    .q-text { font-size: 15px; }
+    .r-name { font-size: 21px; }
+    .three-cols { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="stars" id="stars"></div>
+<div class="wrap">
+
+  <div class="logo-area">
+    <div class="brand">Louve Sacrée · Cycle II — L'Incarnation</div>
+    <div class="title">Quel est ton profil d'ombre ?</div>
+    <div class="subtitle">15 questions · 3 dimensions · Réponds avec ton instinct,<br>pas avec celle que tu voudrais être</div>
+  </div>
+
+  <div id="quiz-block">
+    <div class="phase-indicator" id="phases">
+      <div class="phase-dot"></div>
+      <div class="phase-dot"></div>
+      <div class="phase-dot"></div>
+    </div>
+    <div class="phase-label" id="phase-label"></div>
+    <div class="progress-wrap">
+      <div class="progress-bar" id="progress"></div>
+      <div class="p-label" id="p-label"></div>
+    </div>
+    <div class="q-num" id="q-num"></div>
+    <div class="q-text" id="q-text"></div>
+    <div class="options" id="options"></div>
+    <div class="q-counter" id="q-counter"></div>
+    <div class="nav">
+      <button class="btn ghost" id="back-btn" onclick="back()" style="display:none">← Retour</button>
+      <button class="btn" id="next-btn" onclick="next()" disabled>Continuer</button>
+    </div>
+  </div>
+
+  <div class="result" id="result-block">
+    <div class="r-badge">Ton profil d'ombre complet</div>
+    <div class="r-name" id="r-name"></div>
+    <div class="r-sub" id="r-sub"></div>
+    <hr class="sep">
+    <div class="r-desc" id="r-desc"></div>
+    <div class="section-label">Tes 3 dimensions</div>
+    <div class="three-cols" id="three-cols"></div>
+    <div class="section-label">Analyse détaillée</div>
+    <div class="bars" id="bars"></div>
+    <div class="section-label">Ce que ton ombre te dit</div>
+    <div id="insights"></div>
+    <div class="section-label">Ton travail prioritaire</div>
+    <div class="work-box" id="work-box"></div>
+    <div class="link-box">
+      <div class="link-label">Pour aller plus loin — tes fiches détaillées</div>
+      <a class="link-btn" href="https://louvesacree.github.io/louvesacree-ombre" target="_blank">Ouvrir mes fiches d'ombre →</a>
+    </div>
+    <div class="r-footer">
+      <p>"L'ombre n'est pas ton ennemi.<br>C'est la partie de toi qui attend d'être enfin reconnue."</p>
+      <button class="btn ghost" onclick="restart()">Recommencer le quiz</button>
+    </div>
+  </div>
+
+</div>
+<script>
+// 15 questions — 5 par dimension
+// Dimension 1 : MASQUES (F=Forte, D=Douce, G=Donne)
+// Dimension 2 : BLESSURES (A=Abandon, R=Rejet, H=Humiliation, T=Trahison, I=Injustice)
+// Dimension 3 : ÉMOTIONS (C=Colère, Tr=Tristesse, Ho=Honte, De=Désir)
+
+const questions = [
+  // ─── PHASE 1 : MASQUES (Q1-5) ───
+  {
+    phase: 1,
+    text: "Quand tu traverses quelque chose de difficile, tu as tendance à...",
+    options: [
+      { text: "Continuer comme si de rien n'était — montrer que tu gères", type: "F" },
+      { text: "Rassurer tout le monde autour de toi avant de t'occuper de toi", type: "G" },
+      { text: "Trouver une façon de ne pas déranger avec ce que tu ressens", type: "D" },
+    ]
+  },
+  {
+    phase: 1,
+    text: "Quand quelqu'un te propose son aide, tu...",
+    options: [
+      { text: "Déclines souvent — tu préfères te débrouiller seule", type: "F" },
+      { text: "Acceptes, mais tu te sens rapidement redevable", type: "G" },
+      { text: "Minimises ton besoin pour ne pas être un poids", type: "D" },
+    ]
+  },
+  {
+    phase: 1,
+    text: "Dans une relation amoureuse, tu as tendance à...",
+    options: [
+      { text: "Ne jamais vraiment montrer que tu as besoin de l'autre", type: "F" },
+      { text: "Donner bien plus que tu ne reçois, sans te plaindre", type: "G" },
+      { text: "Éviter les sujets qui pourraient créer une tension", type: "D" },
+    ]
+  },
+  {
+    phase: 1,
+    text: "Ce que les gens disent souvent de toi, c'est que tu es...",
+    options: [
+      { text: "Forte, indépendante, impressionnante", type: "F" },
+      { text: "Généreuse, toujours présente pour les autres", type: "G" },
+      { text: "Douce, facile à vivre, agréable", type: "D" },
+    ]
+  },
+  {
+    phase: 1,
+    text: "Ce que personne ne sait vraiment de toi, c'est...",
+    options: [
+      { text: "À quel point tu es épuisée de tout porter seule", type: "F" },
+      { text: "À quel point tu aimerais qu'on prenne soin de toi pour une fois", type: "G" },
+      { text: "À quel point tu ravales des choses que tu voudrais dire", type: "D" },
+    ]
+  },
+
+  // ─── PHASE 2 : BLESSURES (Q6-10) ───
+  {
+    phase: 2,
+    text: "Quand quelqu'un que tu aimes est moins disponible, tu ressens...",
+    options: [
+      { text: "Une anxiété sourde — tu te demandes si tu as fait quelque chose de mal", type: "A" },
+      { text: "Une blessure profonde — tu prends ça comme un rejet personnel", type: "R" },
+      { text: "Une colère froide — le sentiment d'être traitée injustement", type: "I" },
+      { text: "Une méfiance qui monte — tu te prépares à la déception", type: "T" },
+      { text: "Un malaise — comme si tu prenais trop de place en ayant ce besoin", type: "H" },
+    ]
+  },
+  {
+    phase: 2,
+    text: "Dans tes relations amoureuses, le schéma qui revient le plus souvent...",
+    options: [
+      { text: "Tu sur-donnes pour t'assurer que l'autre reste", type: "A" },
+      { text: "Tu te rends plus petite que tu ne l'es pour être acceptable", type: "R" },
+      { text: "Tu tolères des déséquilibres en espérant que ça finira par s'équilibrer", type: "I" },
+      { text: "Tu gardes toujours une distance de sécurité, une sortie de secours", type: "T" },
+      { text: "Tu te mets en retrait quand tu brilles trop ou prends trop de place", type: "H" },
+    ]
+  },
+  {
+    phase: 2,
+    text: "Ce que tu n'oses presque jamais dire ou faire de peur des conséquences...",
+    options: [
+      { text: "Laisser quelqu'un partir sans tout faire pour le retenir", type: "A" },
+      { text: "Te montrer telle que tu es vraiment, sans filtre ni version améliorée", type: "R" },
+      { text: "Exiger ce que tu mérites sans t'excuser de le vouloir", type: "I" },
+      { text: "Faire pleinement confiance sans attendre d'être déçue", type: "T" },
+      { text: "Prendre de la place, briller, désirer ouvertement", type: "H" },
+    ]
+  },
+  {
+    phase: 2,
+    text: "La phrase qui te touche le plus profondément...",
+    options: [
+      { text: "\"Tu mérites d'être choisie sans avoir à le demander.\"", type: "A" },
+      { text: "\"Tu es assez telle que tu es. Vraiment.\"", type: "R" },
+      { text: "\"Tu mérites de recevoir autant que tu donnes.\"", type: "I" },
+      { text: "\"Il existe des gens qui restent. Vraiment.\"", type: "T" },
+      { text: "\"Tes désirs ne sont pas honteux. Ils sont vivants.\"", type: "H" },
+    ]
+  },
+  {
+    phase: 2,
+    text: "Ce qui te fait le plus peur dans une relation amoureuse profonde...",
+    options: [
+      { text: "Être abandonnée quand tu t'es pleinement ouverte", type: "A" },
+      { text: "Être vue telle que tu es et ne pas être aimée pour ça", type: "R" },
+      { text: "Donner tout et ne recevoir rien d'équivalent en retour", type: "I" },
+      { text: "Faire confiance et être trahie à nouveau", type: "T" },
+      { text: "Être jugée pour tes désirs ou tes besoins", type: "H" },
+    ]
+  },
+
+  // ─── PHASE 3 : ÉMOTIONS (Q11-15) ───
+  {
+    phase: 3,
+    text: "L'émotion que tu ravales le plus souvent dans tes relations...",
+    options: [
+      { text: "La colère — tu la sens monter, tu l'avales avant qu'elle sorte", type: "C" },
+      { text: "La tristesse — tu la gères seule, rarement devant les autres", type: "Tr" },
+      { text: "La honte — ce sentiment que quelque chose en toi est fondamentalement trop", type: "Ho" },
+      { text: "Le désir — ce que tu veux vraiment, tu le tais ou le minimises", type: "De" },
+    ]
+  },
+  {
+    phase: 3,
+    text: "Dans ton corps, tu reconnais plutôt...",
+    options: [
+      { text: "Des tensions chroniques dans les épaules, la mâchoire ou le ventre", type: "C" },
+      { text: "Une fatigue profonde, un vide diffus, l'impression d'être derrière une vitre", type: "Tr" },
+      { text: "Un malaise à être regardée, touchée ou mise en valeur", type: "Ho" },
+      { text: "Un sentiment d'être à côté de ta vie, pas vraiment dedans", type: "De" },
+    ]
+  },
+  {
+    phase: 3,
+    text: "Ce que tu n'exprimes presque jamais, même quand tu le ressens fortement...",
+    options: [
+      { text: "Ta colère — tu trouves des excuses aux autres plutôt que de la nommer", type: "C" },
+      { text: "Ta tristesse — tu attends d'être seule pour la laisser sortir", type: "Tr" },
+      { text: "Ta honte — tu la caches sous la performance ou le perfectionnisme", type: "Ho" },
+      { text: "Ton désir — ce que tu veux vraiment dans ta vie et tes relations", type: "De" },
+    ]
+  },
+  {
+    phase: 3,
+    text: "Quand tu imagines la version de toi la plus libre et la plus vivante...",
+    options: [
+      { text: "Elle exprime sa colère et ses limites sans trembler ni s'excuser", type: "C" },
+      { text: "Elle autorise sa tristesse sans la gérer seule dans son coin", type: "Tr" },
+      { text: "Elle prend de la place, brille et désire sans honte", type: "Ho" },
+      { text: "Elle vit pleinement ce qu'elle veut sans se justifier d'en vouloir", type: "De" },
+    ]
+  },
+  {
+    phase: 3,
+    text: "La phrase qui résonne le plus fort en toi en ce moment...",
+    options: [
+      { text: "\"Ta colère est sacrée. Elle dit exactement ce que tu vaux.\"", type: "C" },
+      { text: "\"Tu as le droit de pleurer ce que tu n'as pas encore eu le droit de pleurer.\"", type: "Tr" },
+      { text: "\"Tu mérites d'exister pleinement — ton corps, tes désirs, ta puissance.\"", type: "Ho" },
+      { text: "\"Ce que tu veux vraiment a de la valeur. Tu n'as pas à t'en excuser.\"", type: "De" },
+    ]
+  },
+];
+
+const phaseNames = ["Dimension 1 — Ton masque", "Dimension 2 — Ta blessure", "Dimension 3 — Ton émotion"];
+
+const masques = {
+  F: { nom: "La Femme Forte", icon: "🛡️", desc: "Tu portes une armure de force et d'indépendance qui cache une profonde fatigue de tout tenir seule." },
+  D: { nom: "La Femme Douce", icon: "🕊️", desc: "Tu accommodes et évites le conflit avec une habileté qui dissimule une colère légitime et un besoin profond d'être entendue." },
+  G: { nom: "La Femme qui donne", icon: "🌿", desc: "Tu nourris tout le monde avant toi, comblant un vide intérieur en étant indispensable aux autres." },
+};
+const blessures = {
+  A: { nom: "Blessure d'Abandon", icon: "🌑", desc: "La peur d'être laissée pilote tes choix relationnels depuis bien plus longtemps que tu ne le crois." },
+  R: { nom: "Blessure de Rejet", icon: "🔮", desc: "Tu te rejettes toi-même avant que les autres le fassent, te rendant plus petite que tu n'es." },
+  H: { nom: "Blessure d'Humiliation", icon: "🌊", desc: "Tu as honte de tes besoins, ton désir et ta puissance — comme si exister pleinement était un défaut." },
+  T: { nom: "Blessure de Trahison", icon: "⚔️", desc: "Tu gardes toujours une distance de sécurité pour ne plus jamais être prise par surprise." },
+  I: { nom: "Blessure d'Injustice", icon: "⚡", desc: "Tu donnes sans jamais recevoir l'équivalent, confirmant une croyance ancienne que tu ne mérites pas autant que les autres." },
+};
+const emotions = {
+  C: { nom: "Colère refoulée", icon: "🔥", desc: "Une force sacrée que tu retournes contre toi-même faute d'espace pour l'exprimer." },
+  Tr: { nom: "Tristesse enkystée", icon: "🌧️", desc: "Un deuil que tu n'as pas encore eu la permission de traverser vraiment." },
+  Ho: { nom: "Honte profonde", icon: "🌑", desc: "La conviction que quelque chose en toi est fondamentalement trop ou pas assez." },
+  De: { nom: "Désir refoulé", icon: "🌹", desc: "Une force vitale que tu as appris à taire — de plaisir, d'être vue, d'exister pleinement." },
+};
+
+const travaux = {
+  A: ["Observer quand tu sur-donnes pour t'assurer que quelqu'un reste — sans agir dessus, juste noter", "Rester sans nouvelles de quelqu'un d'important une journée — observer ta réaction sans la fuir", "Journal : Quand ai-je commencé à croire que je n'étais pas suffisante pour qu'on reste ?"],
+  R: ["Partager quelque chose de vrai et d'intime avec une personne de confiance cette semaine", "Repérer les moments où tu te rends plus petite que tu ne l'es — note-les sans te juger", "Journal : Qu'est-ce que j'ai appris à cacher de moi-même pour être acceptable ?"],
+  H: ["Faire quelque chose qui te met en valeur cette semaine — sans t'excuser de le faire", "Repérer quand tu minimises tes désirs ou accomplissements pour ne pas déranger", "Journal : De quoi ai-je honte que personne ne sache ? Et si cette honte n'était pas méritée ?"],
+  T: ["Identifier une personne dans ta vie qui mérite plus de confiance que tu ne lui en accordes", "Observer quand tu te fermes par anticipation — avant même d'avoir été déçue", "Journal : Qui m'a trahie et que je n'ai jamais vraiment pardonné ? Qu'est-ce que ça me coûte encore ?"],
+  I: ["Recevoir quelque chose cette semaine sans calculer ce que tu vas donner en retour", "Identifier une relation où tu donnes systématiquement plus — et demander pourquoi tu l'acceptes", "Journal : Dans quelle relation est-ce que je me sens la plus lésée ? Et qu'est-ce que ça révèle ?"],
+  C: ["Écrire une lettre de colère non censurée que tu ne vas pas envoyer", "Quand la colère monte cette semaine, la nommer à voix haute avant de la ravaler", "Journal : Contre qui ou quoi suis-je vraiment en colère depuis longtemps ?"],
+  Tr: ["Identifier quelque chose que tu n'as jamais vraiment pleuré et te donner la permission de le faire", "Écouter une musique qui ouvre quelque chose en toi — sans résister à ce qui vient", "Journal : Qu'est-ce que j'ai perdu que je n'ai pas encore eu le droit de pleurer ?"],
+  Ho: ["Faire quelque chose uniquement pour ton plaisir cette semaine — sans justification", "Partager quelque chose que tu caches habituellement avec une personne de confiance", "Journal : Si ma meilleure amie vivait ce que je vis, est-ce que je lui dirais d'en avoir honte ?"],
+  De: ["Identifier trois choses que tu désires profondément et que tu n'oses pas formuler", "Faire une chose cette semaine uniquement parce que tu en as envie — sans raison supplémentaire", "Journal : Qu'est-ce que je veux vraiment — dans ma vie, dans mes relations, dans mon corps ?"],
+};
+
+let current = 0, selected = null;
+let scores = { F:0, D:0, G:0, A:0, R:0, H:0, T:0, I:0, C:0, Tr:0, Ho:0, De:0 };
+let history = []; // stocke {type, scores_snapshot} pour chaque réponse
+
+function back() {
+  if (current === 0) return;
+  // Annuler la dernière réponse
+  const last = history.pop();
+  if (last && scores[last.type] !== undefined) scores[last.type]--;
+  current--;
+  render();
+}
+
+function getPhase(idx) {
+  if (idx < 5) return 0;
+  if (idx < 10) return 1;
+  return 2;
+}
+
+function buildStars() {
+  const c = document.getElementById('stars');
+  for (let i = 0; i < 40; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random() * 2 + 0.5;
+    s.style.cssText = `width:${size}px;height:${size}px;top:${Math.random()*100}%;left:${Math.random()*100}%;opacity:${Math.random()*0.3+0.05}`;
+    c.appendChild(s);
+  }
+}
+
+function buildPhases() {
+  const phase = getPhase(current);
+  document.querySelectorAll('.phase-dot').forEach((d, i) => {
+    d.className = 'phase-dot' + (i < phase ? ' done' : i === phase ? ' active' : '');
+  });
+  document.getElementById('phase-label').textContent = phaseNames[phase];
+}
+
+function buildProgress() {
+  const p = document.getElementById('progress');
+  p.innerHTML = '';
+  questions.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'p-dot' + (i < current ? ' done' : i === current ? ' active' : '');
+    p.appendChild(d);
+  });
+  document.getElementById('p-label').textContent = `${current + 1} / ${questions.length}`;
+}
+
+function render() {
+  const q = questions[current];
+  document.getElementById('q-num').textContent = `Question ${current + 1}`;
+  document.getElementById('q-text').textContent = q.text;
+  // Compteur centré au-dessus des boutons
+  const counterEl = document.getElementById('q-counter');
+  if (counterEl) {
+    counterEl.textContent = current < questions.length - 1
+      ? `${questions.length - current - 1} question${questions.length - current - 1 > 1 ? 's' : ''} restante${questions.length - current - 1 > 1 ? 's' : ''}`
+      : 'Dernière question';
+  }
+  document.getElementById('next-btn').textContent = current === questions.length - 1 ? 'Découvrir mon profil' : 'Continuer';
+  document.getElementById('next-btn').disabled = true;
+  // Bouton retour
+  const backBtn = document.getElementById('back-btn');
+  backBtn.style.display = current > 0 ? 'inline-block' : 'none';
+  selected = null;
+  const opts = document.getElementById('options');
+  opts.innerHTML = '';
+  const shuffled = [...q.options].sort(() => Math.random() - 0.5);
+  shuffled.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.textContent = opt.text;
+    btn.onclick = () => {
+      document.querySelectorAll('.opt').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selected = opt;
+      document.getElementById('next-btn').disabled = false;
+    };
+    opts.appendChild(btn);
+  });
+  buildProgress();
+  buildPhases();
+}
+
+function next() {
+  if (!selected) return;
+  history.push({ type: selected.type });
+  if (scores[selected.type] !== undefined) scores[selected.type]++;
+  current++;
+  if (current >= questions.length) showResult();
+  else render();
+}
+
+function getWinner(keys) {
+  return keys.reduce((a, b) => (scores[a] || 0) >= (scores[b] || 0) ? a : b);
+}
+
+function showResult() {
+  document.getElementById('quiz-block').style.display = 'none';
+  const rb = document.getElementById('result-block');
+  rb.classList.add('show');
+
+  const masqueKey = getWinner(['F', 'D', 'G']);
+  const blessureKey = getWinner(['A', 'R', 'H', 'T', 'I']);
+  const emotionKey = getWinner(['C', 'Tr', 'Ho', 'De']);
+
+  const masque = masques[masqueKey];
+  const blessure = blessures[blessureKey];
+  const emotion = emotions[emotionKey];
+
+  document.getElementById('r-name').textContent = masque.nom;
+  document.getElementById('r-sub').textContent = blessure.nom + " · " + emotion.nom;
+  document.getElementById('r-desc').innerHTML =
+    masque.desc + " " + blessure.desc + " " + emotion.desc;
+
+  document.getElementById('three-cols').innerHTML = `
+    <div class="col-card">
+      <span class="col-icon">${masque.icon}</span>
+      <div class="col-label">Masque</div>
+      <div class="col-val">${masque.nom}</div>
+    </div>
+    <div class="col-card">
+      <span class="col-icon">${blessure.icon}</span>
+      <div class="col-label">Blessure</div>
+      <div class="col-val">${blessure.nom}</div>
+    </div>
+    <div class="col-card">
+      <span class="col-icon">${emotion.icon}</span>
+      <div class="col-label">Émotion</div>
+      <div class="col-val">${emotion.nom}</div>
+    </div>
+  `;
+
+  // Barres par dimension
+  const bars = document.getElementById('bars');
+  const masqueTotal = scores.F + scores.D + scores.G;
+  const blessureTotal = scores.A + scores.R + scores.H + scores.T + scores.I;
+  const emotionTotal = scores.C + scores.Tr + scores.Ho + scores.De;
+
+  const makeBars = (title, items, total) => {
+    let html = `<div class="bar-section"><div class="bar-section-title">${title}</div>`;
+    items.forEach(([key, label, obj]) => {
+      const v = scores[key] || 0;
+      const pct = total > 0 ? Math.round((v / total) * 100) : 0;
+      html += `<div class="bar-row">
+        <span class="bar-label">${obj.nom.replace('Blessure d\'', '').replace('Blessure de ', '')}</span>
+        <div class="bar-track"><div class="bar-fill" id="bf-${key}" style="width:0%"></div></div>
+        <span class="bar-pct">${pct}%</span>
+      </div>`;
+    });
+    html += '</div>';
+    return html;
+  };
+
+  bars.innerHTML =
+    makeBars("Masques", [['F','',masques.F],['D','',masques.D],['G','',masques.G]], masqueTotal) +
+    makeBars("Blessures", [['A','',blessures.A],['R','',blessures.R],['H','',blessures.H],['T','',blessures.T],['I','',blessures.I]], blessureTotal) +
+    makeBars("Émotions", [['C','',emotions.C],['Tr','',emotions.Tr],['Ho','',emotions.Ho],['De','',emotions.De]], emotionTotal);
+
+  setTimeout(() => {
+    ['F','D','G','A','R','H','T','I','C','Tr','Ho','De'].forEach(k => {
+      const el = document.getElementById('bf-' + k);
+      if (!el) return;
+      const total = ['F','D','G'].includes(k) ? masqueTotal : ['A','R','H','T','I'].includes(k) ? blessureTotal : emotionTotal;
+      const pct = total > 0 ? Math.round(((scores[k]||0) / total) * 100) : 0;
+      el.style.width = pct + '%';
+    });
+  }, 150);
+
+  document.getElementById('insights').innerHTML = `
+    <div class="insight-box">
+      <div class="insight-label">Ton masque</div>
+      <div class="insight-text">${masque.desc}</div>
+    </div>
+    <div class="insight-box">
+      <div class="insight-label">Ta blessure</div>
+      <div class="insight-text">${blessure.desc}</div>
+    </div>
+    <div class="insight-box">
+      <div class="insight-label">Ton émotion</div>
+      <div class="insight-text">${emotion.desc}</div>
+    </div>
+  `;
+
+  const travailKey = emotionKey === 'C' ? 'C' : emotionKey === 'Tr' ? 'Tr' : emotionKey === 'Ho' ? 'Ho' : 'De';
+  const bTravail = travaux[blessureKey] || travaux['A'];
+  const eTravail = travaux[travailKey] || travaux['C'];
+  const allTravail = [...bTravail.slice(0,2), ...eTravail.slice(0,1)];
+
+  document.getElementById('work-box').innerHTML = allTravail.map(t =>
+    `<div class="work-item">✦  ${t}</div>`
+  ).join('');
+}
+
+function restart() {
+  current = 0; selected = null; history = [];
+  scores = { F:0, D:0, G:0, A:0, R:0, H:0, T:0, I:0, C:0, Tr:0, Ho:0, De:0 };
+  document.getElementById('quiz-block').style.display = 'block';
+  document.getElementById('result-block').classList.remove('show');
+  document.getElementById('next-btn').textContent = 'Continuer';
+  render();
+}
+
+buildStars();
+render();
+</script>
+</body>
+</html>
